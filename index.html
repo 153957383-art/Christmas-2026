@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#040611" />
+  <title>Aurora Noël · Our Christmas Tree</title>
+  <meta name="description" content="A little Christmas world, made just for you." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300&family=Great+Vibes&family=Noto+Serif+SC:wght@300;400&display=swap"
+    rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Three.js 走 CDN，无需打包 -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body class="loading">
+
+  <!-- ================= 3D 世界 ================= -->
+  <canvas id="treeCanvas"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- 旧版 emoji 装饰容器：tree.js 会往这里写，样式里已隐藏 -->
+  <div id="treeDecorations" aria-hidden="true"></div>
+  <div id="tree" aria-hidden="true">
+    <div id="treeStar" class="tree-star"></div>
+  </div>
+
+  <div id="app">
+
+  <!-- ================= 顶部：品牌 + 倒计时 ================= -->
+  <header class="topbar" id="topBar">
+    <div class="brand" id="logo">
+      <span class="brand-mark">✦</span>
+      <span class="brand-text">圣诞快乐</span>
+    </div>
+
+    <div class="countdown" id="countdown" role="timer" aria-live="off">
+      <span class="cd-label">距离圣诞节</span>
+      <span class="cd-item"><b id="cdDays">--</b><i>天</i></span>
+      <span class="cd-dot">·</span>
+      <span class="cd-item"><b id="cdHours">--</b><i>时</i></span>
+      <span class="cd-dot">·</span>
+      <span class="cd-item"><b id="cdMins">--</b><i>分</i></span>
+      <span class="cd-dot cd-sec">·</span>
+      <span class="cd-item cd-sec"><b id="cdSecs">--</b><i>秒</i></span>
+    </div>
+
+    <button class="auth-btn" id="authBtn" type="button" aria-label="登录或退出">🔒 登录</button>
+  </header>
+
+  <!-- ================= 标题 ================= -->
+  <div class="headline" id="headline">
+    <p class="eyebrow" id="eyebrow">a little world, made for you</p>
+    <h1 id="coupleNames">For&nbsp;You</h1>
+    <p class="sub" id="subLine">Merry Christmas, my love</p>
+  </div>
+
+  <!-- ================= 底部 Dock ================= -->
+  <nav class="dock" id="bottomBar" aria-label="controls">
+    <button class="dock-btn" id="treeViewBtn" type="button" aria-label="回到树">
+      <span class="ico">🎄</span><span class="lbl">Tree</span>
+    </button>
+    <button class="dock-btn" id="galleryBtn" type="button" aria-label="相册模式">
+      <span class="ico">📷</span><span class="lbl">Gallery</span>
+    </button>
+    <button class="dock-btn" id="letterBtn" type="button" aria-label="情书">
+      <span class="ico">💌</span><span class="lbl">Letter</span>
+    </button>
+    <button class="dock-btn" id="musicOpenBtn" type="button" aria-label="音乐">
+      <span class="ico">♪</span><span class="lbl">Music</span>
+    </button>
+    <button class="dock-btn" id="scatterBtn" type="button" aria-label="散开或汇聚圣诞树">
+      <span class="ico" id="scatterIco">✨</span><span class="lbl" id="scatterLbl">散开</span>
+    </button>
+  </nav>
+
+  <!-- ================= 音乐播放器 ================= -->
+  <section class="player" id="musicPlayer" style="display:none">
+    <div class="player-head">
+      <div class="disc" id="disc">♪</div>
+      <div class="track-meta">
+        <div class="track-title" id="songName">还没有音乐</div>
+        <div class="track-sub" id="trackSub">点「导入本地音乐」上传你的歌</div>
+      </div>
+      <button class="player-close" id="playerCloseBtn" type="button" aria-label="收起播放器">×</button>
+    </div>
+
+    <div class="progress" id="progress"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="player-ctrl">
+      <button class="ctrl" id="prevBtn" type="button" aria-label="上一首">⏮</button>
+      <button class="ctrl play" id="musicToggle" type="button" aria-label="播放">▶</button>
+      <button class="ctrl" id="nextBtn" type="button" aria-label="下一首">⏭</button>
+      <div class="vol-wrap" title="音量">
+        <span class="vol-ico">🔊</span>
+        <input class="vol" id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.55" />
+      </div>
+    </div>
+
+    <ul class="playlist" id="playlist"></ul>
+
+    <div class="player-foot">
+      <button class="music-add" id="musicAddLabel" type="button">
+        <span class="ico">＋</span><span>导入本地音乐</span>
+      </button>
+      <input id="musicUpload" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden />
+      <p class="music-note" id="musicNote">支持 mp3 / m4a / wav，可多选，也可以直接把文件拖进来</p>
+    </div>
+
+    <audio id="bgMusic" loop preload="none"></audio>
+  </section>
+
+  </div><!-- /#app -->
+
+  <!-- ================= 管理菜单（双击空白处出现） ================= -->
+  <div class="admin-menu" id="adminPanel" style="display:none">
+    <div class="admin-head">
+      <span>Admin</span>
+      <small id="adminWho">guest</small>
+    </div>
+    <button type="button" id="settingsBtn">Settings</button>
+    <button type="button" id="uploadBtn">Add Memory</button>
+    <button type="button" id="logoutBtn">退出登录</button>
+    <div class="admin-hint">5 秒无操作自动隐藏</div>
+  </div>
+
+  <!-- ================= 记忆查看 Modal ================= -->
+  <div class="modal" id="memoryModal" style="display:none">
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-card photo-card" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closeMemory" type="button" aria-label="关闭">×</button>
+      <div class="photo-stage">
+        <button class="nav-arrow prev" id="modalPrev" type="button" aria-label="上一张">‹</button>
+        <div id="memoryContent" class="memory-slot"></div>
+        <button class="nav-arrow next" id="modalNext" type="button" aria-label="下一张">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 情书 Modal ================= -->
+  <div class="modal" id="letterModal" style="display:none">
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-card letter-card" id="letterCard" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closeLetter" type="button" aria-label="关闭">×</button>
+      <div class="wax-seal" aria-hidden="true">♥</div>
+      <p class="letter-to" id="letterTo">To my love</p>
+      <div class="letter-body" id="letterText"></div>
+      <p class="letter-sign" id="letterSign">— yours, always</p>
+    </div>
+  </div>
+
+  <!-- ================= 礼物盒信封 ================= -->
+  <div class="modal" id="giftLetterModal" style="display:none">
+    <div class="modal-backdrop" data-close="1"></div>
+
+    <!-- 状态 1：信封 -->
+    <div class="gift-envelope" id="giftEnvelope" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closeGiftEnvelope" type="button" aria-label="关闭">×</button>
+      <div class="env-flap" aria-hidden="true"></div>
+      <div class="env-face" id="giftEnvFace">
+        <div class="env-wax" aria-hidden="true">♥</div>
+        <p class="env-to">To my love</p>
+        <p class="env-title" id="giftEnvTitle">For You</p>
+        <p class="env-hint">轻点信封，拆开这封信</p>
+      </div>
+      <button class="btn ghost env-edit" id="giftEnvEdit" type="button">✎ 改标题</button>
+    </div>
+
+    <!-- 状态 2：展开的信纸 -->
+    <div class="modal-card letter-card gift-letter-card" id="giftLetterCard" style="display:none" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closeGiftLetter" type="button" aria-label="关闭">×</button>
+      <div class="wax-seal" aria-hidden="true">♥</div>
+      <p class="letter-to" id="giftLetterTo">To my love</p>
+      <div class="letter-body" id="giftLetterText"></div>
+      <p class="letter-sign" id="giftLetterSign">— yours, always</p>
+      <button class="btn ghost letter-edit" id="giftLetterEdit" type="button">✎ 改这封信</button>
+    </div>
+
+    <!-- 状态 3：编辑（登录 + 邀请码解锁后才能进来） -->
+    <div class="modal-card panel gift-editor" id="giftLetterEditor" style="display:none" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closeGiftEditor" type="button" aria-label="关闭">×</button>
+      <h2>写信</h2>
+      <p class="panel-tip">标题印在信封上，内容写在信纸里。</p>
+      <label class="field">
+        <span>信封标题</span>
+        <input id="giftTitleInput" type="text" maxlength="30" placeholder="For You" />
+      </label>
+      <label class="field">
+        <span>信的内容（空行分段）</span>
+        <textarea id="giftBodyInput" rows="9" placeholder="写给她的话…"></textarea>
+      </label>
+      <div class="panel-actions">
+        <button class="btn ghost" id="giftEditCancel" type="button">取消</button>
+        <button class="btn gold" id="giftEditSave" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 设置面板 ================= -->
+  <div class="modal" id="settingsModal" style="display:none">
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-card panel" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closeSettings" type="button" aria-label="关闭">×</button>
+      <h2>Settings</h2>
+      <p class="panel-tip">改完点保存，会记住在这台设备上。</p>
+
+      <label class="field">
+        <span>树色</span>
+        <select id="treeColor">
+          <option value="green">Green · 松绿</option>
+          <option value="blue">Blue · 冰蓝</option>
+          <option value="pink">Pink · 樱粉</option>
+          <option value="purple">Purple · 夜紫</option>
+          <option value="gold">Gold · 暖金</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>背景主题</span>
+        <select id="backgroundTheme">
+          <option value="aurora">Aurora · 极光</option>
+          <option value="snow">Snow · 落雪</option>
+          <option value="galaxy">Galaxy · 银河</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>名字</span>
+        <input id="herName" type="text" maxlength="20" placeholder="名字" />
+      </label>
+
+      <label class="field">
+        <span>副标题</span>
+        <input id="subText" type="text" maxlength="40" placeholder="Merry Christmas, my love" />
+      </label>
+
+      <label class="field">
+        <span>邀请码（登录后要输入它才能上传和管理）</span>
+        <input id="inviteCode" type="text" maxlength="24" placeholder="留空 = 不设限制" autocomplete="off" />
+      </label>
+
+      <div class="field music-mgr">
+        <span>我的音乐</span>
+        <ul class="settings-playlist" id="settingsPlaylist"></ul>
+        <small class="music-mgr-note">上传过的歌都在这里，点「删除」从这台设备移除</small>
+      </div>
+
+      <label class="field">
+        <span>情书正文（空行分段）</span>
+        <textarea id="letterBody" rows="7" placeholder="写给她的话…"></textarea>
+      </label>
+
+      <div class="panel-actions">
+        <button class="btn ghost" type="button" id="closeSettingsBtn">取消</button>
+        <button class="btn gold" type="button" id="saveSettings">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 上传记忆面板 ================= -->
+  <div class="modal" id="uploadModal" style="display:none">
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-card panel" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closeUpload" type="button" aria-label="关闭">×</button>
+      <h2>Add Memory</h2>
+      <p class="panel-tip">选一张照片，写一句话，它会挂到圣诞树上。</p>
+
+      <label class="dropzone" id="dropzone">
+        <input id="memoryImage" type="file" accept="image/*" />
+        <div class="dz-inner" id="dzInner">
+          <span class="dz-ico">＋</span>
+          <span class="dz-text">点击选择照片</span>
+        </div>
+        <img id="preview" alt="" hidden />
+      </label>
+
+      <label class="field">
+        <span>标题</span>
+        <input id="memoryTitle" type="text" maxlength="40" placeholder="2026 · 第一次一起过圣诞" />
+      </label>
+
+      <label class="field">
+        <span>留言</span>
+        <textarea id="memoryMessage" rows="3" maxlength="200" placeholder="那天很冷，但你在身边。"></textarea>
+      </label>
+
+      <label class="field">
+        <span>装饰</span>
+        <select id="memoryType">
+          <option value="heart">❤️ Heart</option>
+          <option value="gift">🎁 Gift</option>
+          <option value="bow">🎀 Bow</option>
+          <option value="bell">🔔 Bell</option>
+        </select>
+      </label>
+
+      <div class="panel-actions">
+        <button class="btn ghost" type="button" id="closeUploadBtn">取消</button>
+        <button class="btn gold" type="button" id="submitMemory">挂到树上</button>
+      </div>
+      <div class="upload-progress" id="uploadProgress" hidden><div></div></div>
+    </div>
+  </div>
+
+  <!-- ================= 登录 ================= -->
+  <div id="loginScreen" class="modal login-modal" style="display:none">
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-card panel login-card" role="dialog" aria-modal="true">
+      <h2>🎄 Our Christmas Tree</h2>
+      <p class="panel-tip">Only you can add memories here.</p>
+      <button class="btn gold wide" id="googleLogin" type="button">Continue with Google</button>
+    </div>
+  </div>
+
+  <!-- ================= 退出登录 ================= -->
+  <div id="logoutScreen" class="modal login-modal" style="display:none">
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-card panel login-card" role="dialog" aria-modal="true">
+      <img class="logout-avatar" id="logoutAvatar" alt="账号头像" />
+      <h2>要退出登录吗？</h2>
+      <p class="panel-tip" id="logoutWho">当前账号：—</p>
+      <p class="panel-tip logout-note">退出后将不能上传照片、音乐和修改设置，只能浏览。</p>
+      <div class="logout-actions">
+        <button class="btn ghost" id="logoutCancel" type="button">再想想</button>
+        <button class="btn gold" id="logoutConfirm" type="button">退出登录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 邀请码解锁 ================= -->
+  <div id="inviteScreen" class="modal login-modal" style="display:none">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card panel login-card" role="dialog" aria-modal="true">
+      <h2>🎟 专属邀请码</h2>
+      <p class="panel-tip">这是只属于你们的圣诞树，输入邀请码解锁上传与管理。</p>
+      <input class="invite-input" id="inviteInput" type="text" maxlength="24" placeholder="输入邀请码" autocomplete="off" />
+      <p class="panel-tip invite-err" id="inviteErr" hidden>邀请码不对，再试试</p>
+      <button class="btn gold wide" id="inviteConfirm" type="button">解锁</button>
+      <button class="btn ghost wide" id="inviteCancel" type="button">退出登录</button>
+    </div>
+  </div>
+
+  <!-- ================= Toast / Loading / Hint ================= -->
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="loader" id="loader">
+    <div class="loader-inner">
+      <div class="loader-star">✦</div>
+      <div class="loader-text">圣诞快乐</div>
+      <div class="loader-bar"><span></span></div>
+    </div>
+  </div>
+
+  <!-- 开场提示：点击后星尘才汇聚成树 -->
+  <div class="intro-tip" id="introTip">
+    <span class="intro-glyph">✦</span>
+    <p class="intro-text">轻触任意处</p>
+    <p class="intro-sub">让散落的星光聚成一棵树</p>
+  </div>
+
+  <div class="hint" id="hint">拖动旋转 · 点击相框查看回忆</div>
+
+  <!-- 双击这里进入登录（右下角小热区） -->
+  <div id="adminTrigger" title="双击登录"></div>
+
+  <!-- 唯一入口 -->
+  <script type="module" src="js/main.js"></script>
+
+</body>
+</html>
