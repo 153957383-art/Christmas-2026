@@ -13,6 +13,14 @@ export const DEFAULT_SETTINGS = {
   sub: "Merry Christmas, my love",
   inviteCode: "",
   giftLetterTitle: "For You",
+  giftLetterTo: "To my love",
+  giftLetterBody: `圣诞快乐 ✦
+
+这棵树下的每一颗星光，都是我想对你说的悄悄话。
+拆开这封信的时候，就把今天当作我们共同的节日。
+
+Merry Christmas, my dear.`,
+  giftLetterSign: "— yours, always",
   letterTo: "To my love",
   letter: `这一年，我们把很多普通的日子过成了想反复回看的片段。
 
@@ -99,6 +107,9 @@ export async function pushRemote() {
         sub: settings.sub,
         inviteCode: settings.inviteCode || "",
         giftLetterTitle: settings.giftLetterTitle || "For You",
+        giftLetterTo: settings.giftLetterTo || "To my love",
+        giftLetterBody: settings.giftLetterBody || "",
+        giftLetterSign: settings.giftLetterSign || "— yours, always",
         letterTo: settings.letterTo,
         letter: settings.letter,
         letterSign: settings.letterSign,
