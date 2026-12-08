@@ -1,7 +1,8 @@
 /* =========================================================
    gift-letter.js
    树底信使礼物盒 → 信封 → 展开信纸 → 编辑（需登录+邀请码解锁）
-   标题与内容存 settings（localStorage + Firestore settings/main）
+   标题与内容存独立字段 giftLetterTitle / giftLetterBody（localStorage + Firestore settings/main）
+   与底部 💌 Letter 的信（letter / letterTo / letterSign，在 Settings 里改）互不影响
    ========================================================= */
 
 import { settings, updateSettings } from "./settings.js";
@@ -80,13 +81,13 @@ function closeAll() {
 }
 
 function renderLetter() {
-  const her = (settings.her || "").trim();
   const title = (settings.giftLetterTitle || "For You").trim();
-  const body = settings.letter || "";
-  const sign = settings.letterSign || "— yours, always";
+  const to = (settings.giftLetterTo || "To my love").trim();
+  const body = settings.giftLetterBody || "";
+  const sign = (settings.giftLetterSign || "— yours, always").trim();
 
   if (titleEl) titleEl.textContent = title || "For You";
-  if (toEl) toEl.textContent = her ? `To ${her}` : "To my love";
+  if (toEl) toEl.textContent = to || "To my love";
   if (bodyEl) {
     bodyEl.innerHTML = "";
     body.split(/\n{2,}/).forEach((para) => {
@@ -124,7 +125,7 @@ function openLetterCard() {
 function openEditor() {
   if (!editor) return;
   if (editorTitle) editorTitle.value = (settings.giftLetterTitle || "For You").trim();
-  if (editorBody) editorBody.value = settings.letter || "";
+  if (editorBody) editorBody.value = settings.giftLetterBody || "";
   envelope.style.display = "none";
   letterCard.style.display = "none";
   editor.style.display = "flex";
@@ -133,12 +134,11 @@ function openEditor() {
 function saveLetter() {
   const title = editorTitle ? editorTitle.value.trim() : "";
   const body = editorBody ? editorBody.value : "";
-  const her = (settings.her || "").trim();
 
+  /* 只写礼盒信的独立字段，不影响 💌 Letter（那封在 Settings 里改） */
   updateSettings({
     giftLetterTitle: title || "For You",
-    letter: body,
-    letterTo: her ? `To ${her}` : "To my love",
+    giftLetterBody: body,
   });
 
   renderLetter();
